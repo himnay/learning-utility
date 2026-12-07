@@ -37,7 +37,8 @@ classes directly.
 
 ---
 
-## <span style="color:hsl(222,80%,58%)">Table of contents</span>
+<a id="table-of-contents"></a>
+## <span style="color:hsl(222,80%,58%)"><a name="h-00-table-of-contents"><img src="images/icons/heading/README/00-table-of-contents.svg" height="36" align="middle" alt="Table of contents"></a></span>
 
 1. 🧰 [Tech stack](#tech-stack)
 2. 🏗️ [Architecture at a glance](#architecture-at-a-glance)
@@ -57,7 +58,7 @@ classes directly.
 ---
 
 <a id="tech-stack"></a>
-## <span style="color:hsl(359,80%,58%)">1. 🧰 Tech stack</span>
+## <span style="color:hsl(359,80%,58%)">1. 🧰 <a name="h-01-tech-stack"><img src="images/icons/heading/README/01-tech-stack.svg" height="36" align="middle" alt="Tech stack"></a></span>
 
 | Concern            | Technology                                                                                                                        |
 |--------------------|-----------------------------------------------------------------------------------------------------------------------------------|
@@ -74,7 +75,7 @@ classes directly.
 ---
 
 <a id="architecture-at-a-glance"></a>
-## <span style="color:hsl(137,80%,58%)">2. 🏗️ Architecture at a glance</span>
+## <span style="color:hsl(137,80%,58%)">2. 🏗️ <a name="h-02-architecture-at-a-glance"><img src="images/icons/heading/README/02-architecture-at-a-glance.svg" height="36" align="middle" alt="Architecture at a glance"></a></span>
 
 The three packages share nothing except the top-level Spring Boot application class and the
 common exception-handling advice. There is no service-to-service call anywhere in the codebase.
@@ -124,7 +125,7 @@ that is intentional and reflects the real code, not a simplification.
 ---
 
 <a id="deep-dive-how-totp-actually-works"></a>
-## <span style="color:hsl(274,80%,58%)">3. 🚀 Deep dive: how TOTP actually works</span>
+## <span style="color:hsl(274,80%,58%)">3. 🚀 <a name="h-03-deep-dive-how-totp-actually-works"><img src="images/icons/heading/README/03-deep-dive-how-totp-actually-works.svg" height="36" align="middle" alt="Deep dive: how TOTP actually works"></a></span>
 
 TOTP (Time-based One-Time Password, [RFC 6238](https://datatracker.ietf.org/doc/html/rfc6238)) is
 the algorithm behind the 6-digit codes in apps like Google Authenticator, Authy, and 1Password's
@@ -206,7 +207,7 @@ and you extend the practical replay window for an attacker who intercepts a code
 ---
 
 <a id="how-this-repo-implements-totp"></a>
-## <span style="color:hsl(104,80%,58%)">4. 🔹 How this repo implements TOTP</span>
+## <span style="color:hsl(104,80%,58%)">4. 🔹 <a name="h-04-how-this-repo-implements-totp"><img src="images/icons/heading/README/04-how-this-repo-implements-totp.svg" height="36" align="middle" alt="How this repo implements TOTP"></a></span>
 
 All TOTP logic lives in
 [`TotpService`](src/main/java/com/learning/totp/service/TotpService.java), which wires together
@@ -339,7 +340,7 @@ Three gaps from an earlier version of this repo, now closed:
 ---
 
 <a id="deep-dive-qr-codes-and-how-theyre-used-here"></a>
-## <span style="color:hsl(209,80%,58%)">5. 💡 Deep dive: QR codes and how they're used here</span>
+## <span style="color:hsl(209,80%,58%)">5. 💡 <a name="h-05-deep-dive-qr-codes-and-how-they-re-used-here"><img src="images/icons/heading/README/05-deep-dive-qr-codes-and-how-they-re-used-here.svg" height="36" align="middle" alt="Deep dive: QR codes and how they&#x27;re used here"></a></span>
 
 An `otpauth://` provisioning QR generated for this app (scan it with any authenticator):
 
@@ -419,7 +420,7 @@ HMAC-SHA1 derivation described above.
 ---
 
 <a id="the-notification-module-what-it-really-is"></a>
-## <span style="color:hsl(262,80%,58%)">6. 🏗️ The notification module: what it really is</span>
+## <span style="color:hsl(262,80%,58%)">6. 🏗️ <a name="h-06-the-notification-module-what-it-really-is"><img src="images/icons/heading/README/06-the-notification-module-what-it-really-is.svg" height="36" align="middle" alt="The notification module: what it really is"></a></span>
 
 [`NotificationService`](src/main/java/com/learning/notification/service/NotificationService.java)
 sends **Apple Push Notifications (APNs)** using the [Pushy](https://github.com/jchambers/pushy)
@@ -478,7 +479,7 @@ that already exists and is just undocumented.
 ---
 
 <a id="sequence-diagrams"></a>
-## <span style="color:hsl(92,80%,58%)">7. 🔹 Sequence diagrams</span>
+## <span style="color:hsl(92,80%,58%)">7. 🔹 <a name="h-07-sequence-diagrams"><img src="images/icons/heading/README/07-sequence-diagrams.svg" height="36" align="middle" alt="Sequence diagrams"></a></span>
 
 ### <span style="color:hsl(229,80%,58%)">Enrollment flow — generate a secret, then scan it into an authenticator app</span>
 
@@ -570,7 +571,7 @@ sequenceDiagram
 ---
 
 <a id="project-structure"></a>
-## <span style="color:hsl(144,80%,58%)">8. 🏗️ Project structure</span>
+## <span style="color:hsl(144,80%,58%)">8. 🏗️ <a name="h-08-project-structure"><img src="images/icons/heading/README/08-project-structure.svg" height="36" align="middle" alt="Project structure"></a></span>
 
 ```
 src/main/java/com/learning/
@@ -621,7 +622,7 @@ src/main/resources/
 ---
 
 <a id="api-reference"></a>
-## <span style="color:hsl(282,80%,58%)">9. 📚 API reference</span>
+## <span style="color:hsl(282,80%,58%)">9. 📚 <a name="h-09-api-reference"><img src="images/icons/heading/README/09-api-reference.svg" height="36" align="middle" alt="API reference"></a></span>
 
 ### <span style="color:hsl(59,80%,50%)">QR module</span>
 
@@ -735,7 +736,7 @@ holds `baseUrl` (`http://localhost:8095`) and the Basic-auth credentials the TOT
 ---
 
 <a id="data-model"></a>
-## <span style="color:hsl(217,80%,58%)">10. 🤖 Data model</span>
+## <span style="color:hsl(217,80%,58%)">10. 🤖 <a name="h-10-data-model"><img src="images/icons/heading/README/10-data-model.svg" height="36" align="middle" alt="Data model"></a></span>
 
 The only persisted state in the whole application is the `totp_seed` table (Flyway migrations
 `V1__create_totp_seed.sql`, `V2__widen_totp_secret_for_encryption.sql` and
@@ -755,7 +756,7 @@ database.
 ---
 
 <a id="error-handling"></a>
-## <span style="color:hsl(354,80%,58%)">11. ⚠️ Error handling</span>
+## <span style="color:hsl(354,80%,58%)">11. ⚠️ <a name="h-11-error-handling"><img src="images/icons/heading/README/11-error-handling.svg" height="36" align="middle" alt="Error handling"></a></span>
 
 [`GlobalExceptionHandler`](src/main/java/com/learning/common/web/GlobalExceptionHandler.java) maps
 every exception that escapes a controller, across all three packages, to a shared `ApiError` JSON
@@ -777,7 +778,7 @@ shape (`timestamp`, `status`, `error`, `message`):
 ---
 
 <a id="running"></a>
-## <span style="color:hsl(132,80%,58%)">12. 🚀 Running</span>
+## <span style="color:hsl(132,80%,58%)">12. 🚀 <a name="h-12-running"><img src="images/icons/heading/README/12-running.svg" height="36" align="middle" alt="Running"></a></span>
 
 ```bash
 docker compose up -d postgres
@@ -794,7 +795,7 @@ fine and simply returns `503` on every call.
 ---
 
 <a id="testing"></a>
-## <span style="color:hsl(269,80%,58%)">13. 🧪 Testing</span>
+## <span style="color:hsl(269,80%,58%)">13. 🧪 <a name="h-13-testing"><img src="images/icons/heading/README/13-testing.svg" height="36" align="middle" alt="Testing"></a></span>
 
 ```bash
 mvn test
@@ -825,7 +826,7 @@ post-processor from [`SecurityMockMvcRequestPostProcessors`][SecurityMockMvcRequ
 ---
 
 <a id="configuration-reference"></a>
-## <span style="color:hsl(47,80%,50%)">14. 📚 Configuration reference</span>
+## <span style="color:hsl(47,80%,50%)">14. 📚 <a name="h-14-configuration-reference"><img src="images/icons/heading/README/14-configuration-reference.svg" height="36" align="middle" alt="Configuration reference"></a></span>
 
 | Property                | Env var                                       | Default                                    |
 |-------------------------|-----------------------------------------------|--------------------------------------------|
