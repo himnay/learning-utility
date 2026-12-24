@@ -12,6 +12,8 @@ import com.learning.notification.exception.NotificationDeliveryException;
 import com.learning.notification.web.dto.NotificationSendResponse;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,10 +24,13 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class NotificationService {
 
+  private static final int SEND_TIMEOUT_SECONDS = 10;
+
+  /** Empty while {@code apns.enabled=false}. */
   private final Optional<ApnsClient> apnsClient;
   private final ApnsProperties properties;
 
-  /** Sends. */
+  /** Sends one alert and waits for the APNs answer. A rejected notification is a normal result, not an exception. */
   public NotificationSendResponse send(String deviceToken, String title, String body, Integer badge) {
     ApnsClient client =
         apnsClient.orElseThrow(
@@ -62,10 +67,12 @@ public class NotificationService {
   private PushNotificationResponse<SimpleApnsPushNotification> sendAndWait(
       ApnsClient client, SimpleApnsPushNotification notification) {
     try {
-      return client.sendNotification(notification).get();
+      return client.sendNotification(notification).get(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new NotificationDeliveryException("Interrupted while sending the push notification", e);
+    } catch (TimeoutException e) {
+      throw new NotificationDeliveryException("APNs did not answer within " + SEND_TIMEOUT_SECONDS + " seconds", e);
     } catch (ExecutionException e) {
       throw new NotificationDeliveryException(
           "Failed to send the push notification: " + e.getCause().getMessage(), e.getCause());

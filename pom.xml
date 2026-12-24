@@ -14,7 +14,7 @@
     <artifactId>learning-utility</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>learning-utility</name>
-    <description>QR code scanning (ZXing) and TOTP generation/verification (dev.samstevens.totp) demo APIs</description>
+    <description>Demo APIs: QR codes (ZXing), TOTP codes (dev.samstevens.totp) and Apple push notifications (Pushy)</description>
 
     <dependencies>
         <dependency>
@@ -155,6 +155,15 @@
             <plugin>
                 <groupId>org.openapitools</groupId>
                 <artifactId>openapi-generator-maven-plugin</artifactId>
+                <configuration>
+                    <generatorName>spring</generatorName>
+                    <generateApis>false</generateApis>
+                    <generateSupportingFiles>false</generateSupportingFiles>
+                    <configOptions>
+                        <useSpringBoot3>true</useSpringBoot3>
+                        <useJakartaEe>true</useJakartaEe>
+                    </configOptions>
+                </configuration>
                 <executions>
                     <execution>
                         <id>generate-common-models</id>
@@ -163,14 +172,7 @@
                         </goals>
                         <configuration>
                             <inputSpec>${project.basedir}/src/main/resources/openapi/common-api.yaml</inputSpec>
-                            <generatorName>spring</generatorName>
                             <modelPackage>com.learning.common.web.dto</modelPackage>
-                            <generateApis>false</generateApis>
-                            <generateSupportingFiles>false</generateSupportingFiles>
-                            <configOptions>
-                                <useSpringBoot3>true</useSpringBoot3>
-                                <useJakartaEe>true</useJakartaEe>
-                            </configOptions>
                         </configuration>
                     </execution>
                     <execution>
@@ -180,14 +182,7 @@
                         </goals>
                         <configuration>
                             <inputSpec>${project.basedir}/src/main/resources/openapi/qr-api.yaml</inputSpec>
-                            <generatorName>spring</generatorName>
                             <modelPackage>com.learning.qr.web.dto</modelPackage>
-                            <generateApis>false</generateApis>
-                            <generateSupportingFiles>false</generateSupportingFiles>
-                            <configOptions>
-                                <useSpringBoot3>true</useSpringBoot3>
-                                <useJakartaEe>true</useJakartaEe>
-                            </configOptions>
                         </configuration>
                     </execution>
                     <execution>
@@ -197,14 +192,7 @@
                         </goals>
                         <configuration>
                             <inputSpec>${project.basedir}/src/main/resources/openapi/totp-api.yaml</inputSpec>
-                            <generatorName>spring</generatorName>
                             <modelPackage>com.learning.totp.web.dto</modelPackage>
-                            <generateApis>false</generateApis>
-                            <generateSupportingFiles>false</generateSupportingFiles>
-                            <configOptions>
-                                <useSpringBoot3>true</useSpringBoot3>
-                                <useJakartaEe>true</useJakartaEe>
-                            </configOptions>
                         </configuration>
                     </execution>
                     <execution>
@@ -214,14 +202,7 @@
                         </goals>
                         <configuration>
                             <inputSpec>${project.basedir}/src/main/resources/openapi/notification-api.yaml</inputSpec>
-                            <generatorName>spring</generatorName>
                             <modelPackage>com.learning.notification.web.dto</modelPackage>
-                            <generateApis>false</generateApis>
-                            <generateSupportingFiles>false</generateSupportingFiles>
-                            <configOptions>
-                                <useSpringBoot3>true</useSpringBoot3>
-                                <useJakartaEe>true</useJakartaEe>
-                            </configOptions>
                         </configuration>
                     </execution>
                 </executions>

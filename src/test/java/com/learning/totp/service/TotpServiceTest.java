@@ -11,10 +11,16 @@ import static org.mockito.Mockito.when;
 
 import com.learning.totp.domain.TotpSeed;
 import com.learning.totp.exception.TotpAccountNotFoundException;
+import com.learning.totp.exception.TotpRateLimitExceededException;
 import com.learning.totp.repository.TotpSeedRepository;
 import com.learning.totp.web.dto.TotpGenerateResponse;
 import com.learning.totp.web.dto.TotpVerifyResponse;
 import java.time.Instant;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -126,5 +132,37 @@ class TotpServiceTest {
 
     assertThat(service.verify("heidi@example.com", generated.getCurrentCode()).getValid()).isTrue();
     assertThat(service.verify("heidi@example.com", generated.getCurrentCode()).getValid()).isFalse();
+  }
+
+  @Test
+  @DisplayName("verify() checks at most five codes per account, even when many arrive at the same moment")
+  void parallelGuessesCannotPassTheLimit() throws Exception {
+    int guesses = 20;
+    CyclicBarrier allAtOnce = new CyclicBarrier(guesses);
+    when(repository.findByAccountName("judy@example.com"))
+        .thenAnswer(
+            invocation -> {
+              allAtOnce.await(10, TimeUnit.SECONDS);
+              return new TotpSeed(1L, "judy@example.com", "JBSWY3DPEHPK3PXP", Instant.now());
+            });
+
+    AtomicInteger checked = new AtomicInteger();
+    AtomicInteger blocked = new AtomicInteger();
+    try (ExecutorService pool = Executors.newFixedThreadPool(guesses)) {
+      for (int i = 0; i < guesses; i++) {
+        pool.submit(
+            () -> {
+              try {
+                service.verify("judy@example.com", "not-it");
+                checked.incrementAndGet();
+              } catch (TotpRateLimitExceededException e) {
+                blocked.incrementAndGet();
+              }
+            });
+      }
+    }
+
+    assertThat(checked).hasValue(TotpVerifyRateLimiter.MAX_ATTEMPTS);
+    assertThat(blocked).hasValue(guesses - TotpVerifyRateLimiter.MAX_ATTEMPTS);
   }
 }

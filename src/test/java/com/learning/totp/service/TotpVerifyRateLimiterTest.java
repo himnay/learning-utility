@@ -5,59 +5,71 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.learning.totp.exception.TotpRateLimitExceededException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 
 class TotpVerifyRateLimiterTest {
 
+  private static final String ACCOUNT = "alice@example.com";
+
+  private final MutableClock clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
+  private final TotpVerifyRateLimiter limiter = new TotpVerifyRateLimiter(clock);
+
   @Test
-  void allowsAttemptsBelowTheFailureThreshold() {
-    TotpVerifyRateLimiter limiter = new TotpVerifyRateLimiter();
+  void allowsAttemptsUpToTheLimitAndBlocksTheNext() {
+    useAllAttempts();
 
-    for (int i = 0; i < TotpVerifyRateLimiter.MAX_FAILURES - 1; i++) {
-      limiter.recordFailure("alice@example.com");
-    }
-
-    assertThatCode(() -> limiter.checkAllowed("alice@example.com")).doesNotThrowAnyException();
+    assertBlocked(ACCOUNT);
   }
 
   @Test
-  void blocksOnceTheFailureThresholdIsReached() {
-    TotpVerifyRateLimiter limiter = new TotpVerifyRateLimiter();
+  void countsEachAccountSeparately() {
+    useAllAttempts();
 
-    for (int i = 0; i < TotpVerifyRateLimiter.MAX_FAILURES; i++) {
-      limiter.recordFailure("bob@example.com");
-    }
-
-    assertThatThrownBy(() -> limiter.checkAllowed("bob@example.com"))
-        .isInstanceOf(TotpRateLimitExceededException.class);
+    assertAllowed("bob@example.com");
   }
 
   @Test
-  void aSuccessClearsTheFailureHistory() {
-    TotpVerifyRateLimiter limiter = new TotpVerifyRateLimiter();
+  void aResetClearsTheHistory() {
+    useAllAttempts();
+    limiter.reset(ACCOUNT);
 
-    for (int i = 0; i < TotpVerifyRateLimiter.MAX_FAILURES; i++) {
-      limiter.recordFailure("carol@example.com");
-    }
-    limiter.recordSuccess("carol@example.com");
-
-    assertThatCode(() -> limiter.checkAllowed("carol@example.com")).doesNotThrowAnyException();
+    assertAllowed(ACCOUNT);
   }
 
   @Test
-  void failuresOutsideTheWindowDoNotCount() {
-    Instant base = Instant.parse("2026-01-01T00:00:00Z");
-    MutableClock clock = new MutableClock(base);
-    TotpVerifyRateLimiter limiter = new TotpVerifyRateLimiter(clock);
+  void attemptsOutsideTheWindowDoNotCount() {
+    useAllAttempts();
+    clock.advance(Duration.ofMinutes(TotpVerifyRateLimiter.WINDOW_MINUTES).plusSeconds(1));
 
-    for (int i = 0; i < TotpVerifyRateLimiter.MAX_FAILURES; i++) {
-      limiter.recordFailure("dave@example.com");
+    assertAllowed(ACCOUNT);
+  }
+
+  @Test
+  void aBlockedAttemptDoesNotExtendTheBlock() {
+    useAllAttempts();
+    clock.advance(Duration.ofMinutes(TotpVerifyRateLimiter.WINDOW_MINUTES).minusSeconds(1));
+    assertBlocked(ACCOUNT);
+    clock.advance(Duration.ofSeconds(2));
+
+    assertAllowed(ACCOUNT);
+  }
+
+  private void useAllAttempts() {
+    for (int i = 0; i < TotpVerifyRateLimiter.MAX_ATTEMPTS; i++) {
+      limiter.recordAttempt(ACCOUNT);
     }
-    clock.advance(TotpVerifyRateLimiter.WINDOW_MINUTES + 1);
+  }
 
-    assertThatCode(() -> limiter.checkAllowed("dave@example.com")).doesNotThrowAnyException();
+  private void assertAllowed(String accountName) {
+    assertThatCode(() -> limiter.recordAttempt(accountName)).doesNotThrowAnyException();
+  }
+
+  private void assertBlocked(String accountName) {
+    assertThatThrownBy(() -> limiter.recordAttempt(accountName)).isInstanceOf(TotpRateLimitExceededException.class);
   }
 
   /** A {@link Clock} whose instant can be advanced mid-test. */
@@ -68,17 +80,17 @@ class TotpVerifyRateLimiterTest {
       this.now = now;
     }
 
-    void advance(long minutes) {
-      now = now.plusSeconds(minutes * 60);
+    void advance(Duration step) {
+      now = now.plus(step);
     }
 
     @Override
-    public ZoneOffset getZone() {
+    public ZoneId getZone() {
       return ZoneOffset.UTC;
     }
 
     @Override
-    public Clock withZone(java.time.ZoneId zone) {
+    public Clock withZone(ZoneId zone) {
       return this;
     }
 

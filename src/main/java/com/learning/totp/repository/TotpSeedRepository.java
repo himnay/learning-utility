@@ -2,8 +2,6 @@ package com.learning.totp.repository;
 
 import com.learning.totp.crypto.TotpSecretCipher;
 import com.learning.totp.domain.TotpSeed;
-import java.sql.Timestamp;
-import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -56,12 +54,8 @@ public class TotpSeedRepository {
                     rs.getLong("id"),
                     rs.getString("account_name"),
                     cipher.decrypt(rs.getString("secret")),
-                    toInstant(rs.getTimestamp("created_at"))),
+                    rs.getTimestamp("created_at").toInstant()),
             accountName);
-    return matches.isEmpty() ? null : matches.get(0);
-  }
-
-  private static Instant toInstant(Timestamp timestamp) {
-    return timestamp != null ? timestamp.toInstant() : null;
+    return matches.isEmpty() ? null : matches.getFirst();
   }
 }

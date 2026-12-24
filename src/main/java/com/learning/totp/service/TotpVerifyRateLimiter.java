@@ -10,22 +10,23 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;
 
 /**
- * In-memory sliding-window lockout for {@code /totp/verify} — a 6-digit code is a 1e6 search
- * space, so verification must not be uncapped. Per-account: after {@value #MAX_FAILURES} failed
- * attempts inside {@value #WINDOW_MINUTES} minutes, further attempts are rejected until the
- * oldest failure ages out of the window.
+ * In-memory sliding-window limit for {@code /totp/verify}: a 6-digit code has only a million values, so guessing
+ * must be capped. An account gets {@value #MAX_ATTEMPTS} attempts in {@value #WINDOW_MINUTES} minutes, and a correct
+ * code resets the count.
  *
- * <p>Per-process only — fine for this demo's single instance, not for a multi-instance
- * deployment (would need a shared store, e.g. Redis).
+ * <p>The attempt is counted before the code is checked. Counting failures afterwards would let any number of
+ * parallel guesses through before the first of them is recorded.
+ *
+ * <p>Per process only: several instances would need a shared store, e.g. Redis.
  */
 @Component
 public class TotpVerifyRateLimiter {
 
-  static final int MAX_FAILURES = 5;
+  static final int MAX_ATTEMPTS = 5;
   static final long WINDOW_MINUTES = 5;
 
   private final Clock clock;
-  private final ConcurrentHashMap<String, Deque<Instant>> failuresByAccount = new ConcurrentHashMap<>();
+  private final ConcurrentHashMap<String, Deque<Instant>> attemptsByAccount = new ConcurrentHashMap<>();
 
   public TotpVerifyRateLimiter() {
     this(Clock.systemUTC());
@@ -35,38 +36,28 @@ public class TotpVerifyRateLimiter {
     this.clock = clock;
   }
 
-  /** Throws if this account has hit the failure limit within the current window. */
-  public void checkAllowed(String accountName) {
-    Deque<Instant> failures = failuresByAccount.get(accountName);
-    if (failures == null) {
-      return;
-    }
-    synchronized (failures) {
-      purgeExpired(failures);
-      if (failures.size() >= MAX_FAILURES) {
-        throw new TotpRateLimitExceededException(accountName);
-      }
-    }
+  /** Counts one attempt, or throws if the account has none left in the current window. */
+  public void recordAttempt(String accountName) {
+    // compute() runs atomically per key, so parallel requests are counted one after the other.
+    attemptsByAccount.compute(
+        accountName,
+        (account, previous) -> {
+          Deque<Instant> attempts = previous == null ? new ArrayDeque<>() : previous;
+          Instant now = clock.instant();
+          Instant windowStart = now.minus(Duration.ofMinutes(WINDOW_MINUTES));
+          while (!attempts.isEmpty() && attempts.peekFirst().isBefore(windowStart)) {
+            attempts.pollFirst();
+          }
+          if (attempts.size() >= MAX_ATTEMPTS) {
+            throw new TotpRateLimitExceededException(account);
+          }
+          attempts.addLast(now);
+          return attempts;
+        });
   }
 
-  /** Records a failed verify attempt against the account's window. */
-  public void recordFailure(String accountName) {
-    Deque<Instant> failures = failuresByAccount.computeIfAbsent(accountName, key -> new ArrayDeque<>());
-    synchronized (failures) {
-      purgeExpired(failures);
-      failures.addLast(clock.instant());
-    }
-  }
-
-  /** A successful verify clears the account's failure history. */
-  public void recordSuccess(String accountName) {
-    failuresByAccount.remove(accountName);
-  }
-
-  private void purgeExpired(Deque<Instant> failures) {
-    Instant cutoff = clock.instant().minus(Duration.ofMinutes(WINDOW_MINUTES));
-    while (!failures.isEmpty() && failures.peekFirst().isBefore(cutoff)) {
-      failures.pollFirst();
-    }
+  /** Forgets the account's attempts after a correct code. */
+  public void reset(String accountName) {
+    attemptsByAccount.remove(accountName);
   }
 }

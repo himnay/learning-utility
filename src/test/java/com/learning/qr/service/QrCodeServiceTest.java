@@ -16,6 +16,7 @@ import com.google.zxing.qrcode.QRCodeWriter;
 import com.learning.qr.exception.QrDecodeException;
 import com.learning.qr.exception.QrEncodeException;
 import com.learning.qr.web.dto.QrDecodeResponse;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -23,6 +24,8 @@ import java.io.InputStream;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class QrCodeServiceTest {
 
@@ -48,9 +51,16 @@ class QrCodeServiceTest {
     assertThat(decodeBytes(image.bytes())).isEqualTo("https://example.com/learning-utility");
   }
 
+  @ParameterizedTest(name = "{0}")
+  @ValueSource(strings = {"café", "€5", "日本語", "🎉 done"})
+  @DisplayName("generate() keeps every character instead of turning the non-Latin ones into '?'")
+  void generateKeepsNonLatinText(String text) throws Exception {
+    assertThat(decodeBytes(service.generate(text, 250).bytes())).isEqualTo(text);
+  }
+
   @Test
-  @DisplayName("generate() throws QrEncodeException when the text doesn't fit the requested size")
-  void generateThrowsWhenTextTooLongForSize() {
+  @DisplayName("generate() throws QrEncodeException when the text is longer than any QR code can hold")
+  void generateThrowsWhenTextTooLong() {
     String tooLong = "x".repeat(5000);
 
     assertThatThrownBy(() -> service.generate(tooLong, 100)).isInstanceOf(QrEncodeException.class);
@@ -74,6 +84,53 @@ class QrCodeServiceTest {
     assertThatThrownBy(() -> service.decode(garbage)).isInstanceOf(QrDecodeException.class);
   }
 
+  @Test
+  @DisplayName("decode() refuses a small file that would unpack to a huge image")
+  void decodeRefusesADecompressionBomb() throws IOException {
+    ByteArrayOutputStream bomb = new ByteArrayOutputStream();
+    ImageIO.write(new BufferedImage(6000, 6000, BufferedImage.TYPE_BYTE_BINARY), "PNG", bomb);
+    assertThat(bomb.size()).isLessThan(10_000);
+
+    assertThatThrownBy(() -> service.decode(new ByteArrayInputStream(bomb.toByteArray())))
+        .isInstanceOf(QrDecodeException.class)
+        .hasMessageContaining("too large: 6000 x 6000");
+  }
+
+  @Test
+  @DisplayName("decode() throws QrDecodeException when the image header is damaged")
+  void decodeThrowsWhenTheHeaderIsDamaged() throws IOException {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    ImageIO.write(new BufferedImage(100, 100, BufferedImage.TYPE_INT_RGB), "PNG", out);
+    byte[] png = out.toByteArray();
+    png[16] = (byte) 0xFF; // highest byte of the width, which makes it negative
+
+    assertThatThrownBy(() -> service.decode(new ByteArrayInputStream(png))).isInstanceOf(QrDecodeException.class);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @ValueSource(strings = {"TIFF", "BMP", "GIF"})
+  @DisplayName("decode() accepts only PNG and JPEG")
+  void decodeRefusesOtherFormats(String format) throws IOException {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    ImageIO.write(new BufferedImage(100, 100, BufferedImage.TYPE_INT_RGB), format, out);
+
+    assertThatThrownBy(() -> service.decode(new ByteArrayInputStream(out.toByteArray())))
+        .isInstanceOf(QrDecodeException.class)
+        .hasMessageContaining("Only PNG and JPEG");
+  }
+
+  @Test
+  @DisplayName("decode() reads a JPEG")
+  void decodeReadsAJpeg() throws Exception {
+    BufferedImage image = ImageIO.read(generateQrImage("from a photo"));
+    BufferedImage rgb = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
+    rgb.getGraphics().drawImage(image, 0, 0, null);
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    ImageIO.write(rgb, "JPEG", out);
+
+    assertThat(service.decode(new ByteArrayInputStream(out.toByteArray())).getText()).isEqualTo("from a photo");
+  }
+
   private static InputStream generateQrImage(String text) throws WriterException, IOException {
     BitMatrix matrix = new QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 250, 250);
     ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -83,12 +140,12 @@ class QrCodeServiceTest {
 
   private static InputStream generateBlankImage() throws IOException {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
-    ImageIO.write(new java.awt.image.BufferedImage(100, 100, java.awt.image.BufferedImage.TYPE_INT_RGB), "PNG", out);
+    ImageIO.write(new BufferedImage(100, 100, BufferedImage.TYPE_INT_RGB), "PNG", out);
     return new ByteArrayInputStream(out.toByteArray());
   }
 
   private static String decodeBytes(byte[] pngBytes) throws Exception {
-    java.awt.image.BufferedImage bufferedImage = ImageIO.read(new ByteArrayInputStream(pngBytes));
+    BufferedImage bufferedImage = ImageIO.read(new ByteArrayInputStream(pngBytes));
     BinaryBitmap bitmap =
         new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(bufferedImage)));
     Result result = new MultiFormatReader().decode(bitmap);

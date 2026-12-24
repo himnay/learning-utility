@@ -8,6 +8,7 @@ import com.learning.qr.web.dto.QrDecodeResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.io.IOException;
+import java.io.InputStream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -30,7 +31,6 @@ public class QrCodeController {
 
   private final QrCodeService qrCodeService;
 
-  /** Generates. */
   @GetMapping(value = "/generate", produces = MediaType.IMAGE_PNG_VALUE)
   @Operation(
       operationId = "generateQrCode",
@@ -48,7 +48,6 @@ public class QrCodeController {
     return ResponseEntity.ok().contentType(MediaType.parseMediaType(image.mimeType())).body(image.bytes());
   }
 
-  /** Returns the scan. */
   @PostMapping(value = "/scan", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @Operation(
       operationId = "scanQrCode",
@@ -58,8 +57,8 @@ public class QrCodeController {
     if (file.isEmpty()) {
       throw new QrDecodeException("Uploaded file is empty");
     }
-    try {
-      return qrCodeService.decode(file.getInputStream());
+    try (InputStream image = file.getInputStream()) {
+      return qrCodeService.decode(image);
     } catch (IOException e) {
       throw new QrDecodeException("Failed to read the uploaded file: " + e.getMessage(), e);
     }
