@@ -2,6 +2,7 @@
 target
 
 # logs of the applications, and the accepted Splunk terms
+*.log
 **/logs/*
 !/logs/.gitkeep
 /.env
