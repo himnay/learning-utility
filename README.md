@@ -14,14 +14,7 @@ system:
 The three don't call each other. They share only the application around them: security, error handling
 and configuration.
 
-```mermaid
-flowchart LR
-    C([Client]) --> QR["QR codes<br/>/qr"]
-    C -->|login needed| T["One-time codes<br/>/totp"]
-    C --> N["Push notifications<br/>/notifications"]
-    T --> DB[("Postgres<br/>totp_seed")]
-    N --> A["Apple's push<br/>service, APNs"]
-```
+<img src="images/diagrams/readme-01-learning-utility.jpg" width="823" alt="learning-utility">
 
 ---
 
@@ -139,12 +132,7 @@ method behind the 6-digit codes in Google Authenticator, Authy and similar apps.
 two. If the codes are equal, the phone must hold the secret. The two never have to talk to each other, so
 the phone can be offline.
 
-```mermaid
-flowchart LR
-    S["Shared secret"] --> H
-    T["Unix time"] --> C["Step =<br/>time / 30, rounded down"] --> H["HMAC-SHA1<br/>20 bytes"]
-    H --> X["Pick 4 of<br/>the bytes"] --> M["Keep the last<br/>6 digits"] --> O["Code,<br/>e.g. 482913"]
-```
+<img src="images/diagrams/readme-02-how-totp-works.jpg" width="1000" alt="How TOTP works">
 
 1. **The secret** is a random value, written in Base32 so that a person can type it if scanning fails.
 2. **The step** is the number of 30-second periods since 1970.
@@ -196,23 +184,7 @@ Every call needs HTTP Basic login: `admin` / `local-dev-only-change-me`, unless 
 
 ### <span style="color:hsl(242,80%,58%)">Enrolling a phone</span>
 
-```mermaid
-sequenceDiagram
-    actor U as You
-    participant P as Authenticator app
-    participant S as TotpService
-    participant DB as Postgres
-
-    U->>S: POST /totp/generate {accountName}
-    S->>S: create a random secret
-    S->>DB: save it, encrypted
-    S-->>U: secret, otpauth address, current code
-    U->>S: GET /totp/{accountName}/qrcode
-    S->>DB: read the secret
-    S-->>U: QR code with the otpauth address (PNG)
-    U->>P: scan it
-    P->>P: keep the secret, show codes from now on
-```
+<img src="images/diagrams/readme-03-enrolling-a-phone.jpg" width="953" alt="Enrolling a phone">
 
 ```bash
 curl -s -u admin:local-dev-only-change-me http://localhost:8095/totp/generate \
@@ -241,29 +213,7 @@ curl -s -u admin:local-dev-only-change-me http://localhost:8095/totp/verify \
 { "valid": true }
 ```
 
-```mermaid
-sequenceDiagram
-    actor U as You
-    participant S as TotpService
-    participant L as TotpVerifyRateLimiter
-    participant DB as Postgres
-
-    U->>S: POST /totp/verify {accountName, code}
-    S->>DB: read the secret
-    break no such account
-        S-->>U: 404
-    end
-    S->>L: count this attempt
-    break five attempts already used
-        S-->>U: 429
-    end
-    S->>S: compare with the codes of the last, this and the next step
-    opt one of them matches
-        S->>DB: store its step, if it is newer than the stored one
-        DB-->>S: stored, or already used
-    end
-    S-->>U: 200, valid: true or false
-```
+<img src="images/diagrams/readme-04-checking-a-code.jpg" width="1000" alt="Checking a code">
 
 A wrong code is a normal answer, `valid: false`, and not an error. Two rules deserve a closer look.
 

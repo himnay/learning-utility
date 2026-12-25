@@ -1,0 +1,15 @@
+sequenceDiagram
+    actor U as You
+    participant P as Authenticator app
+    participant S as TotpService
+    participant DB as Postgres
+
+    U->>S: POST /totp/generate {accountName}
+    S->>S: create a random secret
+    S->>DB: save it, encrypted
+    S-->>U: secret, otpauth address, current code
+    U->>S: GET /totp/{accountName}/qrcode
+    S->>DB: read the secret
+    S-->>U: QR code with the otpauth address (PNG)
+    U->>P: scan it
+    P->>P: keep the secret, show codes from now on

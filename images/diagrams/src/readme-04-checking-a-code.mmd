@@ -1,0 +1,21 @@
+sequenceDiagram
+    actor U as You
+    participant S as TotpService
+    participant L as TotpVerifyRateLimiter
+    participant DB as Postgres
+
+    U->>S: POST /totp/verify {accountName, code}
+    S->>DB: read the secret
+    break no such account
+        S-->>U: 404
+    end
+    S->>L: count this attempt
+    break five attempts already used
+        S-->>U: 429
+    end
+    S->>S: compare with the codes of the last, this and the next step
+    opt one of them matches
+        S->>DB: store its step, if it is newer than the stored one
+        DB-->>S: stored, or already used
+    end
+    S-->>U: 200, valid: true or false
