@@ -14,7 +14,7 @@ system:
 The three don't call each other. They share only the application around them: security, error handling
 and configuration.
 
-<img src="images/diagrams/readme-01-learning-utility.jpg" width="823" alt="learning-utility">
+<img src="images/diagrams/readme-01-learning-utility.jpg" width="864" alt="learning-utility">
 
 ---
 
@@ -132,7 +132,7 @@ method behind the 6-digit codes in Google Authenticator, Authy and similar apps.
 two. If the codes are equal, the phone must hold the secret. The two never have to talk to each other, so
 the phone can be offline.
 
-<img src="images/diagrams/readme-02-how-totp-works.jpg" width="1000" alt="How TOTP works">
+<img src="images/diagrams/readme-02-how-totp-works.jpg" width="478" alt="How TOTP works">
 
 1. **The secret** is a random value, written in Base32 so that a person can type it if scanning fails.
 2. **The step** is the number of 30-second periods since 1970.

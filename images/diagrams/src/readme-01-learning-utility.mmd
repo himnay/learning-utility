@@ -1,6 +1,6 @@
 flowchart LR
-    C([Client]) --> QR["QR codes<br/>/qr"]
-    C -->|login needed| T["One-time codes<br/>/totp"]
-    C --> N["Push notifications<br/>/notifications"]
-    T --> DB[("Postgres<br/>totp_seed")]
-    N --> A["Apple's push<br/>service, APNs"]
+    C([Client]) -->|"1"| QR["QR codes<br/>/qr"]
+    C -->|"1. login needed"| T["One-time codes<br/>/totp"]
+    C -->|"1"| N["Push notifications<br/>/notifications"]
+    T -->|"2"| DB[("Postgres<br/>totp_seed")]
+    N -->|"2"| A["Apple's push<br/>service, APNs"]
