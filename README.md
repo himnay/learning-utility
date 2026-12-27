@@ -5,11 +5,18 @@
 Three small REST APIs in one Spring Boot application. Each shows one thing you might need in a larger
 system:
 
+<img src="images/tables/README/learning-utility.webp" width="700" alt="Table: Learning-utility (com.learning.qr, com.learning.totp, com.learning.notification)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Learning-utility -->
 | Package                    | What it does                                                         | Built on                                                          |
 |----------------------------|----------------------------------------------------------------------|-------------------------------------------------------------------|
 | `com.learning.qr`          | turns text into a QR code, and reads the text back from a picture    | [ZXing](https://github.com/zxing/zxing)                           |
 | `com.learning.totp`        | the server side of an authenticator app: 6-digit codes for a login   | [`dev.samstevens.totp`](https://github.com/samdjstevens/java-totp), Postgres |
 | `com.learning.notification` | sends a push notification to an iPhone                              | [Pushy](https://github.com/jchambers/pushy)                       |
+
+</details>
 
 The three don't call each other. They share only the application around them: security, error handling
 and configuration.
@@ -261,11 +268,18 @@ curl -s http://localhost:8095/notifications/send -H "Content-Type: application/j
 
 There are three possible outcomes, and it helps to keep them apart:
 
+<img src="images/tables/README/there-are-three-possible-outcomes-and-it-helps-to.webp" width="700" alt="Table: There are three possible outcomes, and it helps to keep them apart (Apple took the message, Apple refused it, for example an unknown token, Apple couldn't be reached, or didn't answer within 10 seconds)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: There are three possible outcomes, and it helps to keep them apart -->
 | What happened                                     | Answer                                                        |
 |---------------------------------------------------|---------------------------------------------------------------|
 | Apple took the message                            | `200`, `accepted: true`. It says nothing about delivery       |
 | Apple refused it, for example an unknown token    | `200`, `accepted: false` and a reason such as `BadDeviceToken` |
 | Apple couldn't be reached, or didn't answer within 10 seconds | `502`                                             |
+
+</details>
 
 To send for real you need a signing key (`.p8` file) from an Apple developer account. Set `APNS_ENABLED=true`
 and the other `APNS_*` values ([section 7](#configuration-reference)). The older way was a `.p12` certificate,
@@ -289,6 +303,11 @@ exception from a controller into the same JSON:
 { "timestamp": "2026-12-23T20:39:37Z", "status": 400, "error": "Bad Request", "message": "size must be between 100 and 1000" }
 ```
 
+<img src="images/tables/README/errors.webp" width="700" alt="Table: Errors (400, 404, 405, 413, 415, 429, 502, 503, 500)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Errors -->
 | Status              | When                                                                          |
 |---------------------|-------------------------------------------------------------------------------|
 | `400`               | a missing or invalid value, malformed JSON, an unreadable picture, text too long for a QR code |
@@ -297,6 +316,8 @@ exception from a controller into the same JSON:
 | `429`               | too many attempts to verify a code                                            |
 | `502`, `503`        | APNs didn't work, or isn't configured                                         |
 | `500`               | anything unexpected. The details are in the log, not in the answer            |
+
+</details>
 
 The one exception is `401`: Spring Security sends it before the request reaches a controller, with an empty
 body.
@@ -313,11 +334,16 @@ error.
 <a id="configuration-reference"></a>
 ### <span style="color:hsl(47,80%,50%)">Configuration</span>
 
+<img src="images/tables/README/configuration.webp" width="860" alt="Table: Configuration (SERVER_PORT, POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, TOTP_ADMIN_USER, TOTP_ADMIN_PASSWORD, TOTP_SECRET_ENCRYPTION_KEY, APNS_ENABLED, APNS_SIGNING_KEY_PATH, …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Configuration -->
 | Environment variable                              | Default                              | Meaning                                      |
 |---------------------------------------------------|--------------------------------------|----------------------------------------------|
 | `SERVER_PORT`                                     | `8095`                               |                                              |
-| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`   | `localhost`, `5433`, `utility`       | match `docker-compose.yml`                   |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`              | `postgres`, `postgres`               |                                              |
+| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`   | `localhost`, `5432`, `postgres`      | match `docker-compose.yml`                   |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`              | `admin`, `admin`                     |                                              |
 | `TOTP_ADMIN_USER`, `TOTP_ADMIN_PASSWORD`          | `admin`, `local-dev-only-change-me`  | the login for `/totp`                        |
 | `TOTP_SECRET_ENCRYPTION_KEY`                      | a fixed key for local use            | AES key in Base64, 32 bytes. Create one with `openssl rand -base64 32` |
 | `APNS_ENABLED`                                    | `false`                              | whether to create the APNs client            |
@@ -325,12 +351,19 @@ error.
 | `APNS_TOPIC`                                      | empty                                | the bundle ID of the app                     |
 | `APNS_PRODUCTION`                                 | `false`                              | `false` uses Apple's development server      |
 
+</details>
+
 <a id="data-model"></a>
 ### <span style="color:hsl(217,80%,58%)">The table `totp_seed`</span>
 
 It is the only table; QR codes and notifications store nothing. Flyway creates it from the three files in
 [`db/migration`](src/main/resources/db/migration).
 
+<img src="images/tables/README/the-table-totp-seed.webp" width="700" alt="Table: The table totp_seed (id, account_name, secret, created_at, last_used_step)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: The table totp_seed -->
 | Column           | Type           | Meaning                                                           |
 |------------------|----------------|-------------------------------------------------------------------|
 | `id`             | `BIGSERIAL`    | primary key                                                       |
@@ -338,6 +371,8 @@ It is the only table; QR codes and notifications store nothing. Flyway creates i
 | `secret`         | `VARCHAR(255)` | the encrypted secret: Base64 of the 12-byte IV and the ciphertext |
 | `created_at`     | `TIMESTAMPTZ`  | when the current secret was created                               |
 | `last_used_step` | `BIGINT`       | step of the last accepted code; empty again after a new secret    |
+
+</details>
 
 ### <span style="color:hsl(144,80%,58%)">Where to find what</span>
 
