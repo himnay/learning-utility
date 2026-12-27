@@ -12,7 +12,10 @@ spring:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:postgres}
     username: ${POSTGRES_USER:admin}
     password: ${POSTGRES_PASSWORD:admin}
+    hikari:
+      schema: utility   # own schema: other projects use the same database
   flyway:
+    default-schema: utility   # Flyway creates it at the first start
     enabled: true
     locations: classpath:db/migration
     baseline-on-migrate: true
