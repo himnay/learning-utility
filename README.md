@@ -45,11 +45,10 @@ and configuration.
 You need Java 27, Maven and Docker.
 
 ```bash
-docker compose -f docker-compose.postgres.yml up -d --wait
 mvn spring-boot:run
 ```
 
-The database is a PostgreSQL container that all my projects share (`docker-compose.postgres.yml`, the same file in every repo). If it runs already, the command changes nothing. The tables of this project are in the schema `utility`.
+The database is the PostgreSQL 19 installed on the machine itself: `localhost:5432`, database `postgres`, user and password `admin`. All my projects share it, and the tables of this one are in the schema `utility`. On a new machine, [install PostgreSQL](https://www.postgresql.org/download/) and create the user with `sudo -u postgres psql -c "create role admin superuser login password 'admin'"`.
 
 The application listens on port 8095. [Swagger UI](http://localhost:8095/swagger-ui.html) lists every
 endpoint, and `insomnia-collection.json` holds the same calls for Insomnia. Both `/qr` and `/totp` work
